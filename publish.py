@@ -14,7 +14,7 @@ BASE, COUNT, BATCH = 42390, 2496, 2097152
 
 def collect(files):
     points, sessions = {}, set()
-    seen = last = None
+    seen = last = sample_session = None
     state = 'waiting'
     verified = BASE
     for file in files:
@@ -25,7 +25,7 @@ def collect(files):
                 except ValueError:
                     continue
                 event, session = row.get('event'), row.get('session', '')
-                if not session.startswith('ante4b-s2-v41-'):
+                if not isinstance(session, str) or not session.startswith('ante4b-s2-v41-'):
                     continue
                 if event == 'cycle_job_exited':
                     if row.get('upload_verified') and row.get('uploaded_step'):
@@ -46,8 +46,12 @@ def collect(files):
                     if not (BASE <= step < BASE+COUNT and x.get('tokens') == (step+1)*BATCH
                             and all(map(math.isfinite, vals)) and vals[1] > 0):
                         continue
+                    if session != sample_session:
+                        # A preemption can discard every step since the last durable save.
+                        points = {k: v for k, v in points.items() if k < step or k < verified}
+                        sample_session = session
                     if step not in points or points[step][1:] != vals:
-                        if points and step < max(points) and step not in points:
+                        if points and step < max(points):
                             continue
                         last = seen
                         points[step] = [step, *vals]

@@ -3,7 +3,7 @@ const date=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',ho
 const duration=seconds=>Math.floor(seconds/86400)+'d '+Math.floor(seconds/3600%24)+'h '+Math.floor(seconds/60%60)+'m'
 const tokens=n=>n>=1e9?(n/1e9).toFixed(3)+'B':(n/1e6).toFixed(1)+'M'
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length
-let archive=false, live, historyData, rows=[], cursor, columns, error=false
+let archive=false, live, historyData, rows=[], cursor, columns
 const path=Array.from({length:32},(_,i)=>{
  let points=Array.from({length:121},(_,k)=>{
  const x=k*5,y=168+i*1.8-(120-i*1.5)*Math.exp(-(((x-380-i*4)/113)**2))-60*Math.exp(-(((x-570+i*3)/70)**2))+8*Math.sin(x/36+i/5)
@@ -49,14 +49,14 @@ function render(){
  $('details').innerHTML=details.map(([k,v])=>'<div class="row">'+k+'<b>'+v+'</b></div>').join('')
  text('summary',archive?'Stage 1 and saved vintages':'How the cooldown works')
  $('notes').innerHTML='<p>'+notes+'</p><p>'+(archive?'The archived series uses the original tracker’s sampling.':'The tracker samples the trainer log. Missing steps are connected on the chart. Time estimates use up to 20 recent step durations and exclude downtime, restarts and uploads. A signal older than 12 minutes is marked stale.')+' Training loss measures fit to the current batch. Forecasting skill requires separate evaluation.</p>'
- text('refresh',archive?'Snapshot · '+date(d.generated_at_utc):'Feed updates every 5 min · '+fmt(rows.length)+' samples')
+ text('refresh',archive?'Snapshot · '+date(d.generated_at_utc):'Feed updates every 6 min · '+fmt(rows.length)+' samples')
  $('data').href=archive?'stage1.json':'status.json'
  draw()
 }
 function configure(){
  columns=['Loss','Tokens / s','Gradient norm',...(archive?['Validation BPB']:['Learning rate','Step time (s)'])]
  $('metric').innerHTML=columns.map((label,i)=>'<option value="'+(i+1)+'">'+label+'</option>').join('')
- $('range').value='0';cursor=null
+ $('metric').value='1';$('range').value='0';cursor=null
  $('old').setAttribute('aria-pressed',archive);$('cool').setAttribute('aria-pressed',!archive)
 }
 const canvas=$('plot')
